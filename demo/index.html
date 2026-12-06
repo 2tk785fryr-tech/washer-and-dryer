@@ -145,14 +145,6 @@
   const q = new URLSearchParams(location.search);
   let scene = q.get("scene") || "washing", colour = q.get("colour") || "midnight_blue", layout = q.get("layout") || "pair";
   if (q.has("clean")) document.body.classList.add("clean");
-  // ?nocredit leaves the credit line out of screenshots (the card itself always shows it)
-  function hideCredit() {
-    const walk = root => root.querySelectorAll("*").forEach(el => { if (el.shadowRoot) {
-      if (!el.shadowRoot.getElementById("nocredit")) { const st = document.createElement("style"); st.id = "nocredit";
-        st.textContent = ".credit{display:none!important}"; el.shadowRoot.appendChild(st); }
-      walk(el.shadowRoot); } });
-    walk(document);
-  }
   let cards = [];
   function build() {
     document.body.classList.toggle("phone", layout === "phone");
@@ -178,7 +170,6 @@
     const s = SCENES[scene], hass = window.hass && window.hass._scene === scene ? window.hass : makeHass({ washer: s.washer, dryer: s.dryer });
     hass._scene = scene; window.hass = hass;
     for (const c of cards) c.hass = { ...hass };
-    if (q.has("nocredit")) hideCredit();
   }
   function buttons(id, list, get, set) {
     const box = document.getElementById(id);

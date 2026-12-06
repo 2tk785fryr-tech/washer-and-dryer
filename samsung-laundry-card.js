@@ -335,9 +335,6 @@ ha-card { display:block; background:var(--samsung-card-bg,#2a2a2a); border:1px s
 .ask .go { background:#e5484d; color:#fff; }
 .err { font-size:12.5px; color:#ff8a8a; margin:-4px 0 8px; }
 .err:empty { display:none; }
-.credit { margin-top:10px; text-align:center; font-size:11.5px; color:var(--muted); }
-.credit a { color:var(--c); text-decoration:none; font-weight:600; }
-.credit a:hover { text-decoration:underline; }
 /* clothes left in the drum after a cycle: the laundry settles in a still heap at the bottom */
 .loaded .glass .fx { opacity:1; }
 .loaded .water, .loaded .heat { display:none; }
@@ -420,7 +417,6 @@ ha-card { display:block; background:var(--samsung-card-bg,#2a2a2a); border:1px s
 .info div:empty { display:none; }
 .info b { color:var(--fg); font-weight:600; }
 .embedded { background:none; border:none; padding:0; }
-.embedded .credit { display:none; }
 /* side by side, keep both pictures level: the Pause/Stop row keeps its space when one machine is idle */
 .embedded.keepctl .ctl { min-height:35px; } .embedded.keepctl .ctl[hidden] { display:flex; visibility:hidden; }
 /* narrow cards (two side by side on a phone): icon-only buttons and toggles, smaller text, a taller info panel */
@@ -502,7 +498,6 @@ class SamsungLaundryCard extends HTMLElement {
       </div>
       <div class="chips" id="chips"></div>
       <div class="info"><div id="summary"></div><div id="stats"></div></div>
-      <div class="credit">Based on the hOn card by <a href="https://mymediabuild.uk/home-assistant-washer-dryer-card/" target="_blank" rel="noopener">My Media Build</a></div>
     </ha-card>`;
     this._built = true; this._chipSig = null;
     // LocalThings buttons: start = Run (also resumes a paused cycle), pause = Pause, stop = Ready (cancels the cycle).
@@ -1031,11 +1026,8 @@ class SamsungLaundryPairCard extends HTMLElement {
       .two { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px; }   /* side by side, even on a phone */
       @container pair (max-width: 480px) { .two { gap:10px; } .top b { font-size:15.5px; } .top span { font-size:11.5px; } }
       .col { display:grid; gap:12px; align-content:start; }
-      .credit { margin-top:10px; text-align:center; font-size:11.5px; color:#9a9a9a; }
-      .credit a { color:#4fb3ff; text-decoration:none; font-weight:600; }
       @media (max-width: 500px) { ha-card { padding:10px 9px 12px; } }
-    </style><ha-card><div class="top"><b>${esc(c.title || "Laundry")}</b><span id="status"></span></div><div class="two"></div>
-      <div class="credit">Based on the hOn card by <a href="https://mymediabuild.uk/home-assistant-washer-dryer-card/" target="_blank" rel="noopener">My Media Build</a></div></ha-card>`;
+    </style><ha-card><div class="top"><b>${esc(c.title || "Laundry")}</b><span id="status"></span></div><div class="two"></div></ha-card>`;
     const two = r.querySelector(".two");
     this._kids = []; this._machines = {};
     for (const kind of ["washer", "dryer"]) {
