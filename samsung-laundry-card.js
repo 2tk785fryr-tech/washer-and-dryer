@@ -27,7 +27,7 @@
 //                title, and any machine-card option for both; washer: {...} / dryer: {...} for one machine only
 
 
-const SAMSUNG_CARD_VERSION = "1.6.1";
+const SAMSUNG_CARD_VERSION = "1.7.0";
 
 // Built-in pictures (front-loader illustrations from the hOn card, model labels removed), so it's a single file that installs through HACS.
 const HON_IMG = {
@@ -84,7 +84,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const isSelfClean = n => /self[- ]?clean|drum clean/i.test(n || "");
 
-// The entities the cards use, by role: [domain, LocalThings translation keys, entity-id endings].
+// The entities the cards use, by role: [domain (or domains), LocalThings translation keys, entity-id endings].
 // The translation key survives renames; the ending is the fallback (and how the older `entity` prefix option works).
 const ROLES = {
   state:      ["sensor", ["machine_state"], ["_machine_state"]],
@@ -108,6 +108,7 @@ const ROLES = {
   rinse:      ["select", ["rinse_cycles"], ["_rinse_cycles"]],
   dry_level:  ["select", ["dryer_dry_level", "dry_level"], ["_dry_level"]],
   dry_time:   ["select", ["dry_time"], ["_dry_time"]],
+  heat:       ["select", ["drying_temperature"], ["_heat", "_drying_temperature"]],
   finish_by:  ["time", ["delay_finish_at"], ["_finish_by"]],
   delay:      ["number", ["delay_start_hours"], ["_delay_start"]],
   energy:     ["sensor", ["energy_kwh"], ["_energy"]],
@@ -115,11 +116,12 @@ const ROLES = {
   drum_clean: ["sensor", ["drum_clean_cycles_remaining"], ["_drum_clean_due_in"]],
   wrinkle:    ["switch", ["wrinkle_prevent"], ["_wrinkle_prevent"]],
   damp:       ["switch", ["damp_alert"], ["_damp_alert"]],
-  buzzer:     ["select", ["buzzer_sound"], ["_buzzer_sound"]],
+  buzzer:     [["switch", "select"], ["buzzer_sound"], ["_buzzer_sound"]],   // a switch from LocalThings 0.38 or so, a select before
+  drum_light: ["light", ["drum_light"], ["_drum_light"]],
 };
 // the settings a cycle can be adjusted with before it starts, in the order they're shown
 const SETTINGS = { washer: [["temperature", "Temperature"], ["spin", "Spin"], ["soil", "Soil level"], ["rinse", "Rinses"]],
-                   dryer:  [["dry_level", "Dry level"], ["dry_time", "Dry time"]] };
+                   dryer:  [["dry_level", "Dry level"], ["heat", "Heat"], ["dry_time", "Dry time"]] };
 
 function setup(c) {
   c = { ...c, appliance: c.appliance || "washer" };   // the card picker adds cards with only a type line
@@ -172,8 +174,9 @@ const Samsung = {
   match(h, pool, prefix) {
     const out = {};
     for (const [role, [domain, keys, ends]] of Object.entries(ROLES)) {
-      if (!pool) { const id = ends.map(e => `${domain}.${prefix}${e}`).find(id => h.states[id]); if (id) out[role] = id; continue; }
-      const inDomain = pool.filter(e => e.entity_id.startsWith(domain + "."));
+      const domains = [].concat(domain);
+      if (!pool) { const id = domains.flatMap(d => ends.map(e => `${d}.${prefix}${e}`)).find(id => h.states[id]); if (id) out[role] = id; continue; }
+      const inDomain = pool.filter(e => domains.some(d => e.entity_id.startsWith(d + ".")));
       let hit = inDomain.find(e => e.translation_key && keys.some(k => k instanceof RegExp ? k.test(e.translation_key) : k === e.translation_key));
       // shortest wins: sensor.x_energy rather than sensor.x_power_energy
       if (!hit) hit = inDomain.filter(e => ends.some(s => e.entity_id.endsWith(s))).sort((a, b) => a.entity_id.length - b.entity_id.length)[0];
@@ -344,6 +347,10 @@ ha-card { display:block; background:var(--samsung-card-bg,#2a2a2a); border:1px s
 .dryer.loaded .load { filter:blur(1px) brightness(.95) saturate(.85); }
 .loaded .phase { opacity:1; color:var(--fg); bottom:auto; top:30%; white-space:normal; text-align:center; width:max-content; max-width:72%;
   line-height:1.25; padding:4px 12px; border-radius:12px; } .loaded.fin .phase { color:var(--ok); }
+/* the dryer's drum light: a soft light from the top of the drum */
+.lamp { position:absolute; inset:0; border-radius:inherit; pointer-events:none; opacity:0; transition:opacity .6s;
+  background:radial-gradient(ellipse at 50% 8%, #fff4d6aa 0%, #fff4d633 38%, #fff4d600 70%); }
+.drumlit .lamp { opacity:1; }
 /* washer Self-Clean: water only, no laundry */
 .empty .load { display:none; }
 /* whites cycles: only white laundry in the drum */
@@ -477,6 +484,7 @@ class SamsungLaundryCard extends HTMLElement {
         <div class="at glass" style="left:${g.glass.x}%;top:${g.glass.y}%;width:${g.glass.w}%;height:${g.glass.h * (c.style === "drawn" ? 1.4 * 100 / 140 : 1)}%;border-radius:${g.glass.r}">
           <div class="fx"><div class="load"></div><div class="${dryer ? "heat" : "water"}"></div></div>
           <div class="steam"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="lamp"></div>
           <div class="shine"></div>
         </div>
         <div class="at ring" style="left:${g.ring.x}%;top:${g.ring.y}%;width:${d}%">
@@ -521,13 +529,14 @@ class SamsungLaundryCard extends HTMLElement {
     err.textContent = "";
     try { await fn(); } catch (e) { err.textContent = `Couldn't send that: ${e.message || e}`; }
   }
-  // quick toggles: switches flip, the buzzer select swaps between its two options
+  // quick toggles: switches and lights flip; an older LocalThings' buzzer select swaps between its two options
   _toggle(role) {
     const s = Samsung.s(this, role); if (!s) return;
-    if (role === "buzzer") {
+    const domain = s.entity_id.split(".")[0];
+    if (domain === "select") {
       const opts = s.attributes.options || [], next = opts.find(o => o !== s.state);
       if (next != null) this._send(() => Samsung.choose(this, role, next));
-    } else this._send(() => this._hass.callService("switch", "toggle", {}, { entity_id: s.entity_id }));
+    } else this._send(() => this._hass.callService(domain, "toggle", {}, { entity_id: s.entity_id }));
   }
 
   _render() {
@@ -568,6 +577,7 @@ class SamsungLaundryCard extends HTMLElement {
     card.classList.toggle("steamy", on && (/steam|wrinkle away/i.test(cycleName) || prog === "steaming"));   // only while running
     card.classList.toggle("empty", on && washer && isSelfClean(cycleName));
     card.classList.toggle("loaded", loaded); card.classList.toggle("open", doorOpen);
+    card.classList.toggle("drumlit", S("drum_light")?.state === "on");
     card.classList.toggle("fin", done); card.classList.toggle("cool", cool); card.classList.toggle("ajar", !on && doorOpen); card.classList.toggle("hint", dryHint);
 
     const pill = r.getElementById("pill");
@@ -645,13 +655,14 @@ class SamsungLaundryCard extends HTMLElement {
     this._onStatus?.();
   }
 
-  // quick toggles under the machine: wrinkle prevent and damp alert (dryer), the end-of-cycle sound (both)
+  // quick toggles under the machine: wrinkle prevent, damp alert and the drum light (dryer), the end-of-cycle sound (both)
   _chips() {
     const c = this._config, list = [];
     if (c.toggles !== false) {
       const add = (role, label, iconOn, iconOff) => { const s = Samsung.s(this, role); if (s) list.push([role, label, s.state === "on", iconOn, iconOff]); };
       add("wrinkle", "Wrinkle prevent", "mdi:iron", "mdi:iron-outline");
       add("damp", "Damp alert", "mdi:water-alert", "mdi:water-alert-outline");
+      add("drum_light", "Drum light", "mdi:lightbulb-on", "mdi:lightbulb-outline");
       add("buzzer", "Sound", "mdi:volume-high", "mdi:volume-off");
     }
     const sig = JSON.stringify(list);

@@ -39,7 +39,7 @@
 - 🚪 **Doors that open:** with a door sensor, the door swings out on its hinge.
 - ▶️ **Start cycles your way:** pick a cycle, adjust its settings, and start now or set it to **finish by** a time.
 - 📊 **Last cycle and weekly stats:** how long it ran and the energy it used; loads this week, your most-used cycle, and kWh this month.
-- 🧽 **Drum-clean reminder** with a one-tap **Start Self-Clean**, and **quick toggles** for wrinkle prevent, damp alert and the end-of-cycle sound.
+- 🧽 **Drum-clean reminder** with a one-tap **Start Self-Clean**, and **quick toggles** for wrinkle prevent, damp alert, the drum light and the end-of-cycle sound.
 - 🎨 **Five colours:** White, Pearl, Onyx, Graphite and Midnight blue, or any colour you like.
 - 📱 **Phone friendly:** the pair card keeps washer and dryer side by side even on an iPhone.
 - 🔍 **Easy to share:** pick the machine in the editor and the card finds everything else, renamed entities included.
@@ -72,7 +72,7 @@
 
 Under each machine:
 
-- 🔘 **Quick toggles:** Wrinkle prevent and Damp alert on the dryer, Sound on both. Tap to flip.
+- 🔘 **Quick toggles:** Wrinkle prevent, Damp alert and Drum light on the dryer (the drum glows in the picture while its light is on), Sound on both. Tap to flip.
 - 🕓 **Last cycle:** for example *Steam Sanitize+ · 1 h 30 min · 2.8 kWh · ended 2:23 PM*. Water too, on machines that report it.
 - 📈 **This week:** for example *4 loads this week · mostly Heavy Duty · 2.4 kWh this month*.
 
@@ -96,6 +96,8 @@ HACS offers each new version as an update. See [Releasing an update](#-releasing
 - **[LocalThings](https://github.com/mbillow/localthings)** (HACS) with your washer and/or dryer added. The card reads its entities; copies of the machines in the core SmartThings integration are ignored, because SmartThings doesn't expose the cycle picker, progress or buttons.
 - **Smart Control** on at the machine to start, pause or resume it from Home Assistant: turn it on, load it, press Smart Control. Without it the card still shows everything, and Stop still works.
 - *Optional:* a **door sensor** for the door extras, and an `input_boolean` that's on while laundry is waiting, as a backup for "clothes inside".
+
+Checked with **Home Assistant 2026.12** and **LocalThings 0.40**. Older LocalThings versions work too; features show up as LocalThings adds the entities behind them.
 
 ## 🛠️ Set up
 
@@ -177,7 +179,7 @@ entities:                                           # only if you need to overri
 Tap a cycle on the cycles card:
 
 1. 🔄 The cycle is **selected on the machine** straight away, so the settings narrow to what that cycle allows.
-2. 🎛️ **Adjust its settings:** temperature, spin, soil level and rinses on the washer; dry level and dry time on the dryer. Changes go to the machine as you make them.
+2. 🎛️ **Adjust its settings:** temperature, spin, soil level and rinses on the washer; dry level, heat and dry time on the dryer. Changes go to the machine as you make them.
 3. 🕕 **Choose when:** **Start now**, or **Finish by** a time (it suggests one; the machine works out the delay). Machines without a finish time get **Start later** with a delay in hours.
 4. ✅ **Start** or **Set**.
 
@@ -313,7 +315,7 @@ Open [`demo/index.html`](demo/index.html) in a browser. The buttons switch betwe
 
 ## 🚀 Releasing an update
 
-Raise `SAMSUNG_CARD_VERSION` at the top of `samsung-laundry-card.js` and push to `main`. The **Release** workflow (`.github/workflows/release.yml`) then publishes a GitHub release tagged with that version, e.g. `v1.7.0`, and HACS offers it as an update. Pushes that don't change the version don't make a release.
+Raise `SAMSUNG_CARD_VERSION` at the top of `samsung-laundry-card.js` and push to `main`. The **Release** workflow (`.github/workflows/release.yml`) then publishes a GitHub release tagged with that version, e.g. `v1.8.0`, and HACS offers it as an update. Pushes that don't change the version don't make a release.
 
 ---
 
